@@ -9,8 +9,8 @@ class CompletionTest {
         assertNotNull(CheckInValidation.animo(""))
         assertNotNull(CheckInValidation.animo("inventado"))
         CheckInValidation.animos.forEach { assertNull(CheckInValidation.animo(it)) }
-        assertNull(CheckInValidation.nota("x".repeat(200)))
-        assertNotNull(CheckInValidation.nota("x".repeat(201)))
+        assertNull(CheckInValidation.nota("x".repeat(CheckInValidation.MAX_NOTE)))
+        assertNotNull(CheckInValidation.nota("x".repeat(CheckInValidation.MAX_NOTE + 1)))
         assertNull(CheckInValidation.categoria(""))
         assertNotNull(CheckInValidation.categoria("inventada"))
     }

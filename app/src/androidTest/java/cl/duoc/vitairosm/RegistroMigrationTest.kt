@@ -29,7 +29,7 @@ class RegistroMigrationTest {
             old.version = 3
         }
         fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_3_4).build()
+            .addMigrations(AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5).build()
         var db = open()
         try {
             assertEquals(7, UsuarioRepository(db.usuarioDao()).iniciarSesion("prueba@ejemplo.cl", "a")!!.id)
@@ -60,7 +60,7 @@ class RegistroMigrationTest {
             old.version = 2
         }
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4).build()
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5).build()
         try {
             assertNotNull(UsuarioRepository(db.usuarioDao()).iniciarSesion("prueba@ejemplo.cl", "a"))
             assertNotEquals("a", db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!.contrasena)
