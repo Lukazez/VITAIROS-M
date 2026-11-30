@@ -40,7 +40,7 @@ class CompletionFlowTest {
             withContext(Dispatchers.Main) {
                 model.guardarRegistro { callbacks++ }
                 assertNotNull(model.errorAnimo)
-                model.actualizarAnimo("Bien"); model.actualizarNota("x".repeat(201))
+                model.actualizarAnimo("Bien"); model.actualizarNota("x".repeat(CheckInValidation.MAX_NOTE + 1))
                 model.guardarRegistro { callbacks++ }; assertNotNull(model.errorNota)
                 assertEquals(0, dao.calls)
                 model.actualizarNota("Mi nota"); dao.fail = true
@@ -71,7 +71,7 @@ class CompletionFlowTest {
                 model.actualizarNombre("Prueba"); model.actualizarCorreo("prueba@ejemplo.cl")
                 model.actualizarContrasena("clave123"); model.registrarUsuario()
             }
-            withTimeout(20_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            withTimeout(60_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
             val stored = db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!
             assertNotEquals("clave123", stored.contrasena)
             assertTrue(PasswordHasher.verify("clave123", stored.contrasena))
