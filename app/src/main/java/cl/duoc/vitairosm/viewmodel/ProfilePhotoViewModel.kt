@@ -82,6 +82,25 @@ class ProfilePhotoViewModel(
         }
     }
 
+    fun seleccionarFoto(uri: Uri?) {
+        if (ocupado || uri == null) return
+        ocupado = true
+        mensaje = null
+        viewModelScope.launch {
+            try {
+                val nueva = withContext(Dispatchers.IO) { repository.importPhoto(usuarioId, uri) }
+                foto = nueva
+                mensaje = "Foto de perfil guardada."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mensaje = "No se pudo guardar esa imagen. Tu foto anterior se conserva. Intenta con otra."
+            } finally {
+                ocupado = false
+            }
+        }
+    }
+
     private suspend fun descartarPendiente() {
         val name = capturaPendiente ?: return
         capturaPendiente = null

@@ -17,3 +17,9 @@ local.properties
 
 # Caché local del compilador Kotlin
 .kotlin/
+
+# Datos y artefactos locales del microservicio Spring Boot
+/backend/.gradle/
+/backend/build/
+/backend/vitairos_recursos.mv.db
+/backend/vitairos_recursos.trace.db

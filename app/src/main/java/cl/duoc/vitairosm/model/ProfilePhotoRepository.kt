@@ -58,18 +58,7 @@ class ProfilePhotoRepository(private val context: Context) {
             if (!accepted) return null
             val bitmap = decodePhoto(source)
             try {
-                if (!photos.isDirectory && !photos.mkdirs()) throw IOException("No se pudo guardar la foto")
-                val target = photo(usuarioId)
-                val output = target.startWrite()
-                try {
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) {
-                        throw IOException("No se pudo codificar la foto")
-                    }
-                    target.finishWrite(output)
-                } catch (e: Exception) {
-                    target.failWrite(output)
-                    throw e
-                }
+                savePhoto(usuarioId, bitmap)
                 return bitmap
             } catch (e: Exception) {
                 bitmap.recycle()
@@ -77,6 +66,43 @@ class ProfilePhotoRepository(private val context: Context) {
             }
         } finally {
             source.delete()
+        }
+    }
+
+    /** Importa y normaliza una imagen seleccionada con el selector de Android. Llamar desde IO. */
+    fun importPhoto(usuarioId: Int, uri: Uri): Bitmap {
+        require(usuarioId > 0)
+        if (!captures.isDirectory && !captures.mkdirs()) throw IOException("No se pudo crear la carpeta")
+        val temporary = File.createTempFile("user_${usuarioId}_", ".jpg", captures)
+        try {
+            val input = context.contentResolver.openInputStream(uri)
+                ?: throw IOException("No se pudo abrir la imagen seleccionada")
+            input.use { source -> temporary.outputStream().use { source.copyTo(it) } }
+            val bitmap = decodePhoto(temporary)
+            try {
+                savePhoto(usuarioId, bitmap)
+                return bitmap
+            } catch (e: Exception) {
+                bitmap.recycle()
+                throw e
+            }
+        } finally {
+            temporary.delete()
+        }
+    }
+
+    private fun savePhoto(usuarioId: Int, bitmap: Bitmap) {
+        if (!photos.isDirectory && !photos.mkdirs()) throw IOException("No se pudo guardar la foto")
+        val target = photo(usuarioId)
+        val output = target.startWrite()
+        try {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) {
+                throw IOException("No se pudo codificar la foto")
+            }
+            target.finishWrite(output)
+        } catch (e: Exception) {
+            target.failWrite(output)
+            throw e
         }
     }
 

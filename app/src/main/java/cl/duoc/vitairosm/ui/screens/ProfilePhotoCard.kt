@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,9 @@ fun ProfilePhotoCard(viewModel: ProfilePhotoViewModel) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) {
         viewModel.completarCaptura(it)
     }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        viewModel.seleccionarFoto(uri)
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -57,6 +61,12 @@ fun ProfilePhotoCard(viewModel: ProfilePhotoViewModel) {
             }
             Button(
                 enabled = !viewModel.ocupado,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { galeria.launch("image/*") }
+            ) { Text(if (foto == null) "Elegir foto de galería" else "Cambiar desde galería") }
+            OutlinedButton(
+                enabled = !viewModel.ocupado,
+                modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     viewModel.tomarFoto { uri ->
                         val manager = context.packageManager
@@ -66,7 +76,7 @@ fun ProfilePhotoCard(viewModel: ProfilePhotoViewModel) {
                         launcher.launch(uri)
                     }
                 }
-            ) { Text(if (foto == null) "Tomar foto" else "Cambiar foto") }
+            ) { Text("Tomar foto") }
             if (viewModel.ocupado) CircularProgressIndicator(Modifier.size(24.dp))
             viewModel.mensaje?.let {
                 Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
