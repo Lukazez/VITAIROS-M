@@ -165,6 +165,7 @@ fun AuthScreen(viewModel: AuthViewModel, onLoginExitoso: () -> Unit) {
                     )
                 }
 
+                Spacer(Modifier.height(8.dp))
                 TextButton(
                     enabled = !viewModel.procesando,
                     modifier = Modifier.fillMaxWidth(),
@@ -175,7 +176,7 @@ fun AuthScreen(viewModel: AuthViewModel, onLoginExitoso: () -> Unit) {
                     }
                 ) {
                     Text(
-                        if (esRegistro) "Ya tengo cuenta. Iniciar sesion" else "No tengo cuenta. Registrarse"
+                        if (esRegistro) "Ya tengo cuenta · Iniciar sesión" else "¿No tienes cuenta?  Registrarse"
                     )
                 }
             }

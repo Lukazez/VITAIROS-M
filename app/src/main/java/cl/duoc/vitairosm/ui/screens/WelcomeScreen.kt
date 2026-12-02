@@ -87,7 +87,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                     color = Color(0xFF536477)
                 )
                 Text(
-                    text = "Usa unicamente datos ficticios. Las cuentas, registros y fotos se guardan en este dispositivo; no se envian a un servidor.",
+                    text = "Usa unicamente datos ficticios. Las cuentas, registros y fotos se guardan en este dispositivo. La biblioteca consulta un catalogo remoto y una API externa de frases; no se envian tus datos personales.",
                     color = Color(0xFF536477)
                 )
                 Text(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cl.duoc.vitairosm.R
 import cl.duoc.vitairosm.viewmodel.CheckInValidation
@@ -31,6 +33,24 @@ private fun colorIndicadorAnimo(estado: String): Color {
         "muy bien" -> Color(0xFF1F9D7A)
         else -> Color(0xFF005B70)
     }
+}
+
+private fun emojiAnimo(estado: String): String = when (estado) {
+    "Muy desanimado" -> "😔"
+    "Desanimado" -> "😕"
+    "Neutral" -> "😐"
+    "Bien" -> "🙂"
+    else -> "😄"
+}
+
+private fun emojiCategoria(categoria: String): String = when (categoria) {
+    "Estudios" -> "📚"
+    "Trabajo" -> "💼"
+    "Relaciones" -> "🤝"
+    "Familia" -> "🏡"
+    "Sueño" -> "🌙"
+    "Bienestar" -> "🌿"
+    else -> ""
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,53 +100,55 @@ fun CheckInScreen(viewModel: CheckInViewModel, onVolver: () -> Unit) {
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF000E2E)
                 )
+                Text(
+                    text = "¿Qué opción se acerca más a cómo te sientes?",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF536477)
+                )
 
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CheckInValidation.animos.forEach { estado ->
-                        val seleccionado = viewModel.animo == estado
-                        val tono = colorIndicadorAnimo(estado)
-
-                        Surface(
-                            modifier = Modifier
-                                .alpha(if (viewModel.guardando) 0.6f else 1f)
-                                .clickable(enabled = !viewModel.guardando) {
-                                    viewModel.actualizarAnimo(estado)
-                                },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (seleccionado) tono.copy(alpha = 0.14f) else Color(0xFFF2F8FB),
-                            border = BorderStroke(
-                                width = if (seleccionado) 2.dp else 1.dp,
-                                color = if (seleccionado) tono else Color(0xFFD6E5EC)
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    CheckInValidation.animos.chunked(2).forEach { fila ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            fila.forEach { estado ->
+                                val seleccionado = viewModel.animo == estado
+                                val tono = colorIndicadorAnimo(estado)
+                                Surface(
                                     modifier = Modifier
-                                        .size(12.dp)
-                                        .background(tono, CircleShape)
-                                )
-                                Text(
-                                    text = estado,
-                                    fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
-                                    color = Color(0xFF000E2E)
-                                )
-                                if (seleccionado) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = tono
+                                        .weight(1f)
+                                        .alpha(if (viewModel.guardando) 0.6f else 1f)
+                                        .selectable(
+                                            selected = seleccionado,
+                                            enabled = !viewModel.guardando,
+                                            role = Role.RadioButton,
+                                            onClick = { viewModel.actualizarAnimo(estado) }
+                                        ),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (seleccionado) tono.copy(alpha = 0.16f) else Color(0xFFF6FAFC),
+                                    border = BorderStroke(
+                                        width = if (seleccionado) 2.dp else 1.dp,
+                                        color = if (seleccionado) tono else Color(0xFFD6E5EC)
                                     )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(emojiAnimo(estado), style = MaterialTheme.typography.headlineSmall)
+                                        Text(
+                                            text = estado,
+                                            fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
+                                            color = Color(0xFF000E2E),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 2
+                                        )
+                                        if (seleccionado) {
+                                            Text("Seleccionado", color = tono, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
                                 }
                             }
+                            if (fila.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -140,6 +162,11 @@ fun CheckInScreen(viewModel: CheckInViewModel, onVolver: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF000E2E)
+                )
+                Text(
+                    text = "Si quieres, elige un tema que influya en tu ánimo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF536477)
                 )
 
                 FlowRow(
@@ -156,7 +183,7 @@ fun CheckInScreen(viewModel: CheckInViewModel, onVolver: () -> Unit) {
                                     viewModel.actualizarCategoria(if (seleccionado) "" else opcion)
                                 },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (seleccionado) Color(0xFF007F9E) else Color(0xFFF2F8FB),
+                            color = if (seleccionado) Color(0xFF007F9E) else Color(0xFFF6FAFC),
                             border = BorderStroke(
                                 width = 1.dp,
                                 color = if (seleccionado) Color(0xFF007F9E) else Color(0xFFD0E1E8)
@@ -165,8 +192,11 @@ fun CheckInScreen(viewModel: CheckInViewModel, onVolver: () -> Unit) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                if (emojiCategoria(opcion).isNotEmpty()) {
+                                    Text(emojiCategoria(opcion), style = MaterialTheme.typography.bodyMedium)
+                                }
                                 if (seleccionado) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_check),

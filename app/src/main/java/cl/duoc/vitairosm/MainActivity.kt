@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -39,6 +40,9 @@ import cl.duoc.vitairosm.ui.theme.VITAIROSMTheme
 import cl.duoc.vitairosm.viewmodel.AuthViewModel
 import cl.duoc.vitairosm.viewmodel.CheckInViewModel
 import cl.duoc.vitairosm.viewmodel.HomeViewModel
+import cl.duoc.vitairosm.viewmodel.ProfesionalesViewModel
+import cl.duoc.vitairosm.viewmodel.ProfesionalesViewModelFactory
+import cl.duoc.vitairosm.viewmodel.RecursosViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,7 +119,6 @@ fun AppNavigation() {
                 }
             )
 
-
             val historial by homeViewModel.historial.collectAsState()
             val profileViewModel: ProfilePhotoViewModel = viewModel(
                 key = "profile_$usuarioId",
@@ -184,15 +187,31 @@ fun AppNavigation() {
 
         // biblioteca de recursos y consejos
         composable("recursos") {
+            val recursosViewModel: RecursosViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T = RecursosViewModel() as T
+                }
+            )
             RecursosScreen(
+                viewModel = recursosViewModel,
                 onVolver = { navController.popBackStack() }
             )
         }
 
         // catalogo de profesionales
         composable("profesionales") {
+            val citaDao = remember { db.citaDao() }
+            val profesionalesViewModel: ProfesionalesViewModel = viewModel(
+                factory = ProfesionalesViewModelFactory(citaDao)
+            )
+            val citasGuardadas by profesionalesViewModel.citas.collectAsState()
+
             ProfesionalesScreen(
-                onVolver = { navController.popBackStack() }
+                onVolver = { navController.popBackStack() },
+                citasGuardadas = citasGuardadas,
+                onAgendarCita = { nuevaCita -> profesionalesViewModel.agendarCita(nuevaCita) },
+                onCancelarCita = { cita -> profesionalesViewModel.eliminarCita(cita) }
             )
         }
     }
