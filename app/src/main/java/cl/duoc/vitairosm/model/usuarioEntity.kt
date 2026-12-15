@@ -9,5 +9,6 @@ data class UsuarioEntity(
     val id: Int = 0,
     val nombre: String,
     val correo: String,
-    val contrasena: String
+    val contrasena: String,
+    val rol: String = UsuarioRol.USUARIO.name
 )

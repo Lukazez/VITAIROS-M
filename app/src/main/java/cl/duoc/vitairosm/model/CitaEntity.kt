@@ -11,5 +11,9 @@ data class CitaEntity(
     val especialidad: String,
     val fecha: String,
     val hora: String,
-    val motivo: String
+    val motivo: String,
+    val usuarioId: Int? = null,
+    val usuarioNombre: String = "",
+    val usuarioCorreo: String = "",
+    val profesionalId: Long? = null
 )

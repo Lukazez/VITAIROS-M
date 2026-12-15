@@ -144,9 +144,16 @@ Generar el APK de depuración:
 .\gradlew.bat :app:assembleDebug
 ```
 
-El archivo queda en `app/build/outputs/apk/debug/app-debug.apk` y se firma con la clave de depuración de Android. En la configuración actual, el tipo `release` también apunta a la firma `debug`; por eso todavía se debe configurar una clave de release propia antes de entregar un APK firmado con la firma digital del equipo.
+El archivo queda en `app/build/outputs/apk/debug/app-debug.apk` y se firma con la clave de depuración de Android. La versión release usa el keystore del equipo y carga sus datos desde `C:\Users\david\Documents\vitairos_key\release-signing.properties`, que queda fuera del repositorio. Para configurarlo localmente, crea ese archivo con:
 
-Para una entrega release, el equipo debe crear o elegir un keystore y configurar Gradle para leer su ruta y credenciales desde propiedades locales seguras, sin guardarlas en Git. Después se genera la variante `release` y se verifica el APK con `apksigner verify --verbose --print-certs`. No compartas ni subas el keystore o sus contraseñas a un repositorio público.
+```properties
+storeFile=../vitairos_key/key_vitairos
+storePassword=TU_CONTRASEÑA
+keyAlias=TU_ALIAS
+keyPassword=TU_CONTRASEÑA
+```
+
+La ruta `storeFile` se interpreta desde la carpeta raíz del proyecto. No incluyas este archivo ni las contraseñas en Git. El `versionCode` actual es `2` y el `versionName` es `1.1`, para que Android reconozca esta compilación como una actualización de la versión `1.0`. Genera la variante `release` y verifica el APK con `apksigner verify --verbose --print-certs` antes de distribuirlo. Conserva siempre el mismo keystore para que la actualización pueda instalarse sobre versiones anteriores.
 
 ## Datos y privacidad de la demostración
 

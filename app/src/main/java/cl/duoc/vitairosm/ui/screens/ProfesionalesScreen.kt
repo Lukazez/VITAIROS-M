@@ -14,39 +14,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.duoc.vitairosm.model.CitaEntity
+import cl.duoc.vitairosm.model.remote.Profesional
+import cl.duoc.vitairosm.model.remote.ProfesionalRequest
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-data class Profesional(
-    val nombre: String,
-    val especialidad: String,
-    val horarios: List<String>
-)
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfesionalesScreen(
     onVolver: () -> Unit,
+    listaProfesionales: List<Profesional>,
+    cargandoProfesionales: Boolean,
+    errorProfesionales: String?,
+    onActualizarProfesionales: () -> Unit,
+    onActualizarCitas: () -> Unit = {},
+    errorCitas: String? = null,
+    mensajeCitas: String? = null,
+    cargandoCitas: Boolean = false,
+    guardandoCita: Boolean = false,
     citasGuardadas: List<CitaEntity> = emptyList(),
     onAgendarCita: (CitaEntity) -> Unit = {},
-    onCancelarCita: (CitaEntity) -> Unit = {}
+    onCancelarCita: (CitaEntity) -> Unit = {},
+    puedeAdministrarProfesionales: Boolean = false,
+    puedeAgendarCitas: Boolean = true,
+    puedeGestionarCitas: Boolean = false,
+    guardandoCatalogo: Boolean = false,
+    onGuardarProfesional: (Long?, ProfesionalRequest) -> Unit = { _, _ -> },
+    onEliminarProfesional: (Long) -> Unit = {}
 ) {
-    val listaProfesionales = listOf(
-        Profesional("Dra. Maria Gomez", "Psicologia Clinica", listOf("09:30", "10:00", "11:30", "15:00")),
-        Profesional("Lic. Carlos Perez", "Orientación Emocional", listOf("10:00", "14:00", "15:00", "16:30")),
-        Profesional("Dra. Ana Fernandez", "Bienestar y Mindfulness", listOf("09:00", "11:00", "12:30", "17:00"))
-    )
-
     val formatoFecha = remember {
         SimpleDateFormat("dd/MM/yyyy", Locale("es", "CL")).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
     }
 
-    var profesionalSeleccionado by remember { mutableStateOf(listaProfesionales.first()) }
+    var profesionalSeleccionado by remember(listaProfesionales) { mutableStateOf(listaProfesionales.first()) }
     var mostrarCalendario by remember { mutableStateOf(false) }
     var fechaSeleccionada by remember {
         mutableStateOf(
@@ -56,6 +61,13 @@ fun ProfesionalesScreen(
     var horaSeleccionada by remember { mutableStateOf<String?>(null) }
     var situacion by remember { mutableStateOf("") }
     var errorValidacion by remember { mutableStateOf<String?>(null) }
+    var mostrarEditorProfesional by remember { mutableStateOf(false) }
+    var profesionalEditando by remember { mutableStateOf<Profesional?>(null) }
+    var nombreBorrador by remember { mutableStateOf("") }
+    var especialidadBorrador by remember { mutableStateOf("") }
+    var horariosBorrador by remember { mutableStateOf("") }
+    var errorBorrador by remember { mutableStateOf<String?>(null) }
+    var profesionalPorEliminar by remember { mutableStateOf<Profesional?>(null) }
 
     val datePickerState = rememberDatePickerState(
         selectableDates = object : SelectableDates {
@@ -107,6 +119,62 @@ fun ProfesionalesScreen(
         }
     }
 
+    if (mostrarEditorProfesional) {
+        AlertDialog(
+            onDismissRequest = { if (!guardandoCatalogo) mostrarEditorProfesional = false },
+            title = { Text(if (profesionalEditando == null) "Agregar profesional" else "Editar profesional") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(nombreBorrador, { nombreBorrador = it }, label = { Text("Nombre") }, singleLine = true)
+                    OutlinedTextField(especialidadBorrador, { especialidadBorrador = it }, label = { Text("Especialidad") }, singleLine = true)
+                    OutlinedTextField(
+                        horariosBorrador,
+                        { horariosBorrador = it },
+                        label = { Text("Horarios (09:00, 10:30)") },
+                        supportingText = { Text("Usa formato de 24 horas y separa cada horario con coma.") },
+                        minLines = 2
+                    )
+                    errorBorrador?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !guardandoCatalogo, onClick = {
+                    val horas = horariosBorrador.split(",").map(String::trim).filter(String::isNotEmpty)
+                    val formatoHora = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
+                    errorBorrador = when {
+                        nombreBorrador.isBlank() -> "Escribe el nombre del profesional."
+                        especialidadBorrador.isBlank() -> "Escribe su especialidad."
+                        horas.isEmpty() || horas.any { !formatoHora.matches(it) } -> "Revisa los horarios; deben tener formato HH:mm."
+                        horas.distinct().size != horas.size -> "No repitas horarios."
+                        else -> null
+                    }
+                    if (errorBorrador == null) {
+                        onGuardarProfesional(profesionalEditando?.id, ProfesionalRequest(nombreBorrador.trim(), especialidadBorrador.trim(), horas))
+                        mostrarEditorProfesional = false
+                    }
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(enabled = !guardandoCatalogo, onClick = { mostrarEditorProfesional = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    profesionalPorEliminar?.let { profesional ->
+        AlertDialog(
+            onDismissRequest = { profesionalPorEliminar = null },
+            title = { Text("Eliminar profesional") },
+            text = { Text("¿Quieres quitar a ${profesional.nombre} del catálogo?") },
+            confirmButton = {
+                TextButton(enabled = !guardandoCatalogo, onClick = {
+                    onEliminarProfesional(profesional.id)
+                    profesionalPorEliminar = null
+                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { profesionalPorEliminar = null }) { Text("Cancelar") } }
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -138,7 +206,79 @@ fun ProfesionalesScreen(
                 }
             }
 
-            item {
+            if (cargandoProfesionales || errorProfesionales != null) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (cargandoProfesionales) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                                Text("Actualizando catálogo de profesionales…", color = Color(0xFF536477))
+                            }
+                            errorProfesionales?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            if (errorProfesionales != null) {
+                                OutlinedButton(onClick = onActualizarProfesionales) { Text("Reintentar conexión") }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (puedeAdministrarProfesionales) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Administrar catálogo", fontWeight = FontWeight.Bold, color = Color(0xFF000E2E))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(enabled = !guardandoCatalogo, onClick = {
+                                    profesionalEditando = null
+                                    nombreBorrador = ""
+                                    especialidadBorrador = ""
+                                    horariosBorrador = ""
+                                    errorBorrador = null
+                                    mostrarEditorProfesional = true
+                                }) { Text("Agregar") }
+                                OutlinedButton(enabled = !cargandoProfesionales, onClick = onActualizarProfesionales) { Text("Actualizar") }
+                            }
+                            listaProfesionales.forEach { profesional ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(profesional.nombre, modifier = Modifier.weight(1f))
+                                    TextButton(enabled = !guardandoCatalogo, onClick = {
+                                        profesionalEditando = profesional
+                                        nombreBorrador = profesional.nombre
+                                        especialidadBorrador = profesional.especialidad
+                                        horariosBorrador = profesional.horarios.joinToString(", ")
+                                        errorBorrador = null
+                                        mostrarEditorProfesional = true
+                                    }) { Text("Editar") }
+                                    TextButton(enabled = !guardandoCatalogo, onClick = { profesionalPorEliminar = profesional }) {
+                                        Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (errorCitas != null || mensajeCitas != null) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            errorCitas?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            mensajeCitas?.let { Text(it, color = Color(0xFF167A63)) }
+                        }
+                    }
+                }
+            }
+
+            if (puedeAgendarCitas) item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -242,6 +382,7 @@ fun ProfesionalesScreen(
                         }
 
                         Button(
+                            enabled = !guardandoCita,
                             onClick = {
                                 when {
                                     horaSeleccionada == null -> {
@@ -258,7 +399,8 @@ fun ProfesionalesScreen(
                                                 especialidad = profesionalSeleccionado.especialidad,
                                                 fecha = fechaSeleccionada,
                                                 hora = horaSeleccionada!!,
-                                                motivo = situacion.trim()
+                                                motivo = situacion.trim(),
+                                                profesionalId = profesionalSeleccionado.id
                                             )
                                         )
                                         horaSeleccionada = null
@@ -268,22 +410,32 @@ fun ProfesionalesScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Confirmar hora")
+                            Text(if (guardandoCita) "Guardando cita…" else "Confirmar hora")
                         }
                     }
                 }
             }
 
-            item {
-                Text(
-                    text = "Horas agendadas (${citasGuardadas.size})",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF000E2E)
-                )
+            if (puedeAgendarCitas || puedeGestionarCitas) item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (puedeGestionarCitas) "Agenda de citas (${citasGuardadas.size})" else "Mis horas agendadas (${citasGuardadas.size})",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF000E2E),
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onActualizarCitas, enabled = !cargandoCitas) {
+                        Text(if (cargandoCitas) "Cargando…" else "Actualizar citas")
+                    }
+                }
             }
 
-            if (citasGuardadas.isEmpty()) {
+            if ((puedeAgendarCitas || puedeGestionarCitas) && citasGuardadas.isEmpty()) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -291,14 +443,15 @@ fun ProfesionalesScreen(
                         colors = CardDefaults.cardColors(containerColor = Color.White)
                     ) {
                         Text(
-                            text = "Todavía no tienes horas agendadas.",
+                            text = if (puedeGestionarCitas) "Todavía no hay citas agendadas en este dispositivo."
+                            else "Todavía no tienes horas agendadas.",
                             modifier = Modifier.padding(16.dp),
                             fontSize = 14.sp,
                             color = Color(0xFF536477)
                         )
                     }
                 }
-            } else {
+            } else if (puedeAgendarCitas || puedeGestionarCitas) {
                 items(citasGuardadas, key = { it.id }) { cita ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -328,8 +481,8 @@ fun ProfesionalesScreen(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
-                                TextButton(onClick = { onCancelarCita(cita) }) {
-                                    Text("Cancelar", color = MaterialTheme.colorScheme.error)
+                                TextButton(enabled = !guardandoCita, onClick = { onCancelarCita(cita) }) {
+                                    Text(if (puedeGestionarCitas) "Quitar cita" else "Cancelar", color = MaterialTheme.colorScheme.error)
                                 }
                             }
 
@@ -339,6 +492,10 @@ fun ProfesionalesScreen(
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF000E2E)
                             )
+
+                            if (puedeGestionarCitas && cita.usuarioCorreo.isNotBlank()) {
+                                Text("Solicitada por: ${cita.usuarioNombre} · ${cita.usuarioCorreo}", color = Color(0xFF536477), fontSize = 13.sp)
+                            }
 
                             Text(
                                 text = "Situación: ${cita.motivo}",
@@ -350,5 +507,6 @@ fun ProfesionalesScreen(
                 }
             }
         }
+
     }
 }

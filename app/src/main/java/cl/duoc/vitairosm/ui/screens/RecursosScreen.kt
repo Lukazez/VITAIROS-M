@@ -104,7 +104,11 @@ private val recursosBiblioteca = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RecursosScreen(viewModel: RecursosViewModel, onVolver: () -> Unit) {
+fun RecursosScreen(
+    viewModel: RecursosViewModel,
+    onVolver: () -> Unit,
+    puedeAdministrarCatalogo: Boolean = false
+) {
     val context = LocalContext.current
     val requierePermisoRedLocal = Build.VERSION.SDK_INT >= 37
     var permisoRedLocal by remember {
@@ -352,14 +356,16 @@ fun RecursosScreen(viewModel: RecursosViewModel, onVolver: () -> Unit) {
                                 Button(onClick = viewModel::cargarRecursos, enabled = !viewModel.cargandoRecursos) {
                                     Text(if (viewModel.cargandoRecursos) "Cargando…" else "Actualizar")
                                 }
-                                OutlinedButton(
-                                    enabled = permisoRedLocal && !viewModel.guardando,
-                                    onClick = {
-                                        recursoEditando = null
-                                        borrador = BorradorRecurso()
-                                        mostrarEditor = true
-                                    }
-                                ) { Text("Agregar") }
+                                if (puedeAdministrarCatalogo) {
+                                    OutlinedButton(
+                                        enabled = permisoRedLocal && !viewModel.guardando,
+                                        onClick = {
+                                            recursoEditando = null
+                                            borrador = BorradorRecurso()
+                                            mostrarEditor = true
+                                        }
+                                    ) { Text("Agregar") }
+                                }
                             }
                         }
                         viewModel.errorRecursos?.let { Text(it, color = Color(0xFFB3261E), fontSize = 13.sp) }
@@ -404,18 +410,20 @@ fun RecursosScreen(viewModel: RecursosViewModel, onVolver: () -> Unit) {
                             TextButton(onClick = { recursoExpandido = if (abierto) null else recurso.id }) {
                                 Text(if (abierto) "Cerrar pasos ↑" else "Ver pasos →", fontWeight = FontWeight.Bold)
                             }
-                            TextButton(
-                                enabled = !viewModel.guardando,
-                                onClick = {
-                                    recursoEditando = recurso
-                                    borrador = BorradorRecurso.desde(recurso)
-                                    mostrarEditor = true
-                                }
-                            ) { Text("Editar") }
-                            TextButton(
-                                enabled = !viewModel.guardando,
-                                onClick = { recursoPorEliminar = recurso }
-                            ) { Text("Eliminar", color = Color(0xFFB3261E)) }
+                            if (puedeAdministrarCatalogo) {
+                                TextButton(
+                                    enabled = !viewModel.guardando,
+                                    onClick = {
+                                        recursoEditando = recurso
+                                        borrador = BorradorRecurso.desde(recurso)
+                                        mostrarEditor = true
+                                    }
+                                ) { Text("Editar") }
+                                TextButton(
+                                    enabled = !viewModel.guardando,
+                                    onClick = { recursoPorEliminar = recurso }
+                                ) { Text("Eliminar", color = Color(0xFFB3261E)) }
+                            }
                         }
                     }
                 }
