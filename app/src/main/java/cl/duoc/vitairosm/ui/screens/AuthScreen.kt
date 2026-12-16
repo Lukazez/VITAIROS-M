@@ -67,13 +67,13 @@ fun AuthScreen(viewModel: AuthViewModel, onLoginExitoso: () -> Unit) {
         }
 
         Text(
-            text = if (esRegistro) "Crear cuenta" else "Iniciar sesion",
+            text = if (esRegistro) "Crear cuenta" else "Iniciar sesión",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF000E2E)
         )
         Text(
-            text = "Tu espacio de orientacion y acompanamiento emocional.",
+            text = "Tu espacio de orientación y acompañamiento emocional.",
             style = MaterialTheme.typography.bodyMedium,
             color = Color(0xFF536477)
         )
@@ -91,54 +91,72 @@ fun AuthScreen(viewModel: AuthViewModel, onLoginExitoso: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (esRegistro) {
-                    OutlinedTextField(
-                        value = viewModel.nombre,
-                        onValueChange = viewModel::actualizarNombre,
-                        label = { Text("Nombre completo") },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_person), null) },
-                        enabled = !viewModel.procesando,
-                        singleLine = true,
-                        isError = viewModel.errorNombre != null,
-                        supportingText = { viewModel.errorNombre?.let { Text(it) } },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                        OutlinedTextField(
+                            value = viewModel.nombre,
+                            onValueChange = viewModel::actualizarNombre,
+                            label = { Text("Nombre completo") },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_person), null) },
+                            enabled = !viewModel.procesando,
+                            singleLine = true,
+                            isError = viewModel.errorNombre != null,
+                            supportingText = { viewModel.errorNombre?.let { Text(it) } },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "Las cuentas nuevas quedan con perfil Usuario. El Administrador puede asignar otro perfil.",
+                            color = Color(0xFF536477),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                }
+
+                if (!esRegistro) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F4F7))) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Cuentas de demostración", fontWeight = FontWeight.SemiBold, color = Color(0xFF005B70))
+                            Text("Administrador: admin@vitairos.cl", style = MaterialTheme.typography.bodySmall)
+                            Text("Orientador: orientador@vitairos.cl", style = MaterialTheme.typography.bodySmall)
+                            Text("Profesional: profesional@vitairos.cl", style = MaterialTheme.typography.bodySmall)
+                            Text("Usuario: usuario@vitairos.cl", style = MaterialTheme.typography.bodySmall)
+                            Text("Clave para estas cuentas: Vitairos2026", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
 
                 OutlinedTextField(
-                    value = viewModel.correo,
-                    onValueChange = viewModel::actualizarCorreo,
-                    label = { Text("Correo electronico") },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_email), null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    enabled = !viewModel.procesando,
-                    singleLine = true,
-                    isError = viewModel.errorCorreo != null,
-                    supportingText = { viewModel.errorCorreo?.let { Text(it) } },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        value = viewModel.correo,
+                        onValueChange = viewModel::actualizarCorreo,
+                        label = { Text("Correo electrónico") },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_email), null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        enabled = !viewModel.procesando,
+                        singleLine = true,
+                        isError = viewModel.errorCorreo != null,
+                        supportingText = { viewModel.errorCorreo?.let { Text(it) } },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                OutlinedTextField(
-                    value = viewModel.contrasena,
-                    onValueChange = viewModel::actualizarContrasena,
-                    label = { Text("Contrasena") },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
-                    visualTransformation = if (mostrarClave) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        TextButton(onClick = { mostrarClave = !mostrarClave }) {
-                            Text(if (mostrarClave) "Ocultar" else "Ver")
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    enabled = !viewModel.procesando,
-                    singleLine = true,
-                    isError = viewModel.errorContrasena != null,
-                    supportingText = {
-                        Text(viewModel.errorContrasena ?: if (esRegistro) "Minimo 8 caracteres" else "")
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    OutlinedTextField(
+                        value = viewModel.contrasena,
+                        onValueChange = viewModel::actualizarContrasena,
+                        label = { Text("Contraseña") },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
+                        visualTransformation = if (mostrarClave) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            TextButton(onClick = { mostrarClave = !mostrarClave }) {
+                                Text(if (mostrarClave) "Ocultar" else "Ver")
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        enabled = !viewModel.procesando,
+                        singleLine = true,
+                        isError = viewModel.errorContrasena != null,
+                        supportingText = {
+                            Text(viewModel.errorContrasena ?: if (esRegistro) "Mínimo 8 caracteres" else "")
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                 )
 
                 FormFeedback(viewModel.mensajeError)
@@ -176,7 +194,7 @@ fun AuthScreen(viewModel: AuthViewModel, onLoginExitoso: () -> Unit) {
                     }
                 ) {
                     Text(
-                        if (esRegistro) "Ya tengo cuenta · Iniciar sesión" else "¿No tienes cuenta?  Registrarse"
+                        if (esRegistro) "Ya tengo cuenta · Iniciar sesión" else "¿No tienes cuenta? Registrarse"
                     )
                 }
             }

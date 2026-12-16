@@ -20,11 +20,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.duoc.vitairosm.R
 import cl.duoc.vitairosm.model.RegistroEntity
+import cl.duoc.vitairosm.model.UsuarioRol
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     nombreUsuario: String = "Usuario Demo",
+    correoUsuario: String = "",
+    rolUsuario: UsuarioRol = UsuarioRol.USUARIO,
     fotoPerfil: (@Composable () -> Unit)? = null,
     recordatorio: (@Composable () -> Unit)? = null,
     mensajeError: String? = null,
@@ -34,8 +37,11 @@ fun HomeScreen(
     onIrAlChat: () -> Unit,
     onIrARecursos: () -> Unit,
     onIrAProfesionales: () -> Unit,
+    onIrACitas: () -> Unit,
     historialRegistros: List<RegistroEntity>,
-    onBorrarRegistro: (Int) -> Unit
+    onBorrarRegistro: (Int) -> Unit,
+    onActualizarPerfil: (String, String, (Boolean) -> Unit) -> Unit,
+    onAdministrarCuentas: () -> Unit
 ) {
     val ultimoRegistro = historialRegistros.firstOrNull()
 
@@ -63,6 +69,10 @@ fun HomeScreen(
 
     var mostrarDialogo by remember { mutableStateOf(false) }
     var registroIdAEliminar by remember { mutableStateOf<Int?>(null) }
+    var mostrarEditarPerfil by remember { mutableStateOf(false) }
+    var nombrePerfil by remember(nombreUsuario) { mutableStateOf(nombreUsuario) }
+    var correoPerfil by remember(correoUsuario) { mutableStateOf(correoUsuario) }
+    var errorPerfil by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -112,6 +122,24 @@ fun HomeScreen(
 
             fotoPerfil?.invoke()
 
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE1ECF2))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tipo de cuenta: ${rolUsuario.etiqueta}", fontWeight = FontWeight.SemiBold, color = Color(0xFF000E2E))
+                    if (rolUsuario != UsuarioRol.INVITADO) {
+                        OutlinedButton(onClick = { errorPerfil = null; mostrarEditarPerfil = true }) {
+                            Text("Editar perfil")
+                        }
+                    } else {
+                        Text("Modo de consulta: no se guardan cambios ni datos.", color = Color(0xFF536477))
+                    }
+                }
+            }
+
             if (!mensajeError.isNullOrBlank()) {
                 Text(
                     text = mensajeError,
@@ -120,7 +148,7 @@ fun HomeScreen(
                 )
             }
 
-            Card(
+            if (rolUsuario.puedeRegistrarAnimo) Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
@@ -162,9 +190,11 @@ fun HomeScreen(
                 }
             }
 
-            recordatorio?.invoke()
+            if (rolUsuario.puedeRegistrarAnimo) recordatorio?.invoke()
 
-            Card(
+            if (rolUsuario.puedeRegistrarAnimo || rolUsuario.puedeUsarChat || rolUsuario.puedeVerRecursos ||
+                rolUsuario.puedeVerProfesionales || rolUsuario.puedeAdministrarCuentas ||
+                rolUsuario.puedeGestionarCitas || rolUsuario.puedeAdministrarCatalogo) Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
@@ -176,36 +206,49 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "¿Como te sientes hoy?",
+                        text = when (rolUsuario) {
+                            UsuarioRol.USUARIO -> "Tus acciones"
+                            UsuarioRol.ORIENTADOR -> "Orientación y recursos"
+                            UsuarioRol.PROFESIONAL -> "Agenda profesional"
+                            UsuarioRol.ADMINISTRADOR -> "Administración"
+                            UsuarioRol.INVITADO -> "Explorar como invitado"
+                        },
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF000E2E)
                     )
 
-                    Text(
-                        text = if (ultimoRegistro == null) {
-                            "Todavia no tienes registros en esta demostracion."
-                        } else {
-                            "Ultimo registro: ${ultimoRegistro.animo}"
-                        },
-                        color = Color(0xFF536477)
-                    )
-
-                    if (!ultimoRegistro?.categoria.isNullOrBlank()) {
+                    if (rolUsuario.puedeRegistrarAnimo) {
                         Text(
-                            text = "Categoria: ${ultimoRegistro.categoria}",
+                            text = if (ultimoRegistro == null) "Todavía no tienes registros en esta demostración."
+                            else "Último registro: ${ultimoRegistro.animo}",
                             color = Color(0xFF536477)
                         )
+                        if (!ultimoRegistro?.categoria.isNullOrBlank()) {
+                            Text("Categoría: ${ultimoRegistro.categoria}", color = Color(0xFF536477))
+                        }
+                        if (!ultimoRegistro?.nota.isNullOrBlank()) {
+                            Text("Nota: ${ultimoRegistro.nota}", color = Color(0xFF536477))
+                        }
                     }
 
-                    if (!ultimoRegistro?.nota.isNullOrBlank()) {
-                        Text(
-                            text = "Nota: ${ultimoRegistro.nota}",
-                            color = Color(0xFF536477)
-                        )
+                    if (rolUsuario.puedeAdministrarCuentas) Button(
+                        onClick = onAdministrarCuentas,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("Administrar cuentas y roles") }
+
+                    if (rolUsuario.puedeGestionarCitas) Button(
+                        onClick = onIrACitas,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text(if (rolUsuario == UsuarioRol.ADMINISTRADOR) "Revisar citas y horarios" else "Ver citas de pacientes")
                     }
 
-                    Button(
+                    if (rolUsuario == UsuarioRol.ORIENTADOR) {
+                        Text("Desde la biblioteca puedes crear, editar y quitar recursos.", color = Color(0xFF536477))
+                    }
+
+                    if (rolUsuario.puedeRegistrarAnimo) Button(
                         onClick = onRegistrar,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -213,10 +256,10 @@ fun HomeScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF005B70))
                     ) {
-                        Text("Registrar mi animo", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Registrar mi ánimo", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    Button(
+                    if (rolUsuario.puedeUsarChat) Button(
                         onClick = onIrAlChat,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -227,7 +270,7 @@ fun HomeScreen(
                         Text("Abrir chat de orientacion", fontSize = 14.sp)
                     }
 
-                    Button(
+                    if (rolUsuario.puedeVerRecursos) Button(
                         onClick = onIrARecursos,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -238,7 +281,7 @@ fun HomeScreen(
                         Text("Ver biblioteca de recursos", fontSize = 14.sp)
                     }
 
-                    Button(
+                    if (rolUsuario.puedeVerProfesionales) Button(
                         onClick = onIrAProfesionales,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -246,12 +289,20 @@ fun HomeScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007F9E))
                     ) {
-                        Text("Ver catalogo de profesionales", fontSize = 14.sp)
+                        Text(
+                            when (rolUsuario) {
+                                UsuarioRol.PROFESIONAL -> "Administrar horarios y profesionales"
+                                UsuarioRol.ADMINISTRADOR -> "Administrar agenda de profesionales"
+                                UsuarioRol.USUARIO -> "Buscar profesionales y reservar hora"
+                                else -> "Ver catálogo de profesionales"
+                            },
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }
 
-            if (historialRegistros.isNotEmpty()) {
+            if (rolUsuario.puedeRegistrarAnimo && historialRegistros.isNotEmpty()) {
                 Text(
                     text = "Historial de registros",
                     fontSize = 20.sp,
@@ -372,6 +423,41 @@ fun HomeScreen(
             ) {
                 Text("Volver a bienvenida")
             }
+        }
+
+        if (mostrarEditarPerfil) {
+            AlertDialog(
+                onDismissRequest = { mostrarEditarPerfil = false },
+                title = { Text("Editar perfil") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = nombrePerfil,
+                            onValueChange = { nombrePerfil = it; errorPerfil = null },
+                            label = { Text("Nombre") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = correoPerfil,
+                            onValueChange = { correoPerfil = it; errorPerfil = null },
+                            label = { Text("Correo") },
+                            singleLine = true
+                        )
+                        errorPerfil?.let { Text(it, color = Color(0xFFB3261E)) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onActualizarPerfil(nombrePerfil, correoPerfil) { exito ->
+                            if (exito) mostrarEditarPerfil = false
+                            else errorPerfil = "Revisa el nombre y el correo, o verifica si ya está en uso."
+                        }
+                    }) { Text("Guardar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarEditarPerfil = false }) { Text("Cancelar") }
+                }
+            )
         }
 
         if (mostrarDialogo && registroIdAEliminar != null) {

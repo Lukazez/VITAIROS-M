@@ -2,8 +2,6 @@ package cl.duoc.vitairosm
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.lifecycle.ViewModelStore
-import androidx.room.Room
-import androidx.test.platform.app.InstrumentationRegistry
 import cl.duoc.vitairosm.model.*
 import cl.duoc.vitairosm.viewmodel.*
 import cl.duoc.vitairosm.worker.ReminderScheduler
@@ -61,28 +59,47 @@ class CompletionFlowTest {
             assertEquals(1, callbacks)
         } finally { dao.release.countDown(); withContext(Dispatchers.Main) { store.clear() } }
     }
-    @Test fun nuevasCuentasGuardanHashYPermitenAcceso() = runBlocking {
-        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
+    @Test fun cuentasRemotasRegistranComoUsuarioEditanPerfilYAdminAsignaRoles() = runBlocking {
+        val api = FakeUsuariosApi()
         val store = ViewModelStore()
-        val model = withContext(Dispatchers.Main) { AuthViewModel(db.usuarioDao()).also { store.put("test", it) } }
+        val model = withContext(Dispatchers.Main) { AuthViewModel(api).also { store.put("test", it) } }
         try {
             withContext(Dispatchers.Main) {
                 model.actualizarNombre("Prueba"); model.actualizarCorreo("prueba@ejemplo.cl")
-                model.actualizarContrasena("clave123"); model.registrarUsuario()
+                model.actualizarContrasena("clave1234"); model.registrarUsuario()
             }
-            withTimeout(60_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
-            val stored = db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!
-            assertNotEquals("clave123", stored.contrasena)
-            assertTrue(PasswordHasher.verify("clave123", stored.contrasena))
-            withContext(Dispatchers.Main) { model.actualizarContrasena("clave123"); model.iniciarSesion() }
-            withTimeout(20_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            withTimeout(10_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            assertTrue(withContext(Dispatchers.Main) { model.mensajeExito.contains("Usuario") })
+            assertEquals(UsuarioRol.USUARIO.name, api.cuenta("prueba@ejemplo.cl")!!.rol)
+
+            withContext(Dispatchers.Main) { model.actualizarContrasena("clave1234"); model.iniciarSesion() }
+            withTimeout(10_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            val userId = withContext(Dispatchers.Main) { model.usuarioLogueado!!.id }
+            var perfilActualizado = false
             withContext(Dispatchers.Main) {
-                assertEquals(stored.id, model.usuarioLogueado!!.id)
-                model.cerrarSesion(); assertNull(model.usuarioLogueado); assertEquals("", model.contrasena)
+                model.actualizarPerfil("Prueba Editada", "editada@ejemplo.cl") { perfilActualizado = it }
+                assertTrue(model.cambiarRolUsuario(userId, UsuarioRol.ORIENTADOR).not())
             }
-        } finally { withContext(Dispatchers.Main) { store.clear() }; db.close() }
+            withTimeout(10_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            assertTrue(perfilActualizado)
+            assertEquals("Prueba Editada", api.cuenta("editada@ejemplo.cl")!!.nombre)
+
+            withContext(Dispatchers.Main) {
+                model.cerrarSesion(); assertNull(model.usuarioLogueado); assertEquals("", model.contrasena)
+                model.actualizarCorreo("admin@vitairos.cl")
+                model.actualizarContrasena("Vitairos2026")
+                model.iniciarSesion()
+            }
+            withTimeout(10_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            withContext(Dispatchers.Main) { model.cargarCuentas() }
+            withTimeout(10_000) { while (withContext(Dispatchers.Main) { model.procesando }) delay(20) }
+            val usuario = withContext(Dispatchers.Main) { model.cuentas.first { it.correo == "editada@ejemplo.cl" } }
+            assertEquals(UsuarioRol.USUARIO.name, usuario.rol)
+            assertTrue(withContext(Dispatchers.Main) { model.cambiarRolUsuario(usuario.id, UsuarioRol.ORIENTADOR) })
+            assertEquals(UsuarioRol.ORIENTADOR.name, api.cuenta("editada@ejemplo.cl")!!.rol)
+        } finally { withContext(Dispatchers.Main) { store.clear() } }
     }
+
     @Test fun recordatorioEsPeriodicoDe24Horas() {
         val spec = ReminderScheduler.dailyRequest().workSpec
         assertEquals(TimeUnit.HOURS.toMillis(24), spec.intervalDuration)

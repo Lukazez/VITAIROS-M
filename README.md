@@ -23,7 +23,7 @@ Aplicación Android académica de orientación y acompañamiento emocional para 
 
 - Permite seleccionar uno de cinco estados: **Muy desanimado, Desanimado, Neutral, Bien** y **Muy bien**.
 - La categoría es opcional. Las opciones incluyen estudios, trabajo, relaciones, familia, sueño, bienestar y otro.
-- La nota personal también es opcional y admite hasta 200 caracteres.
+- La nota personal también es opcional y admite hasta 600 caracteres.
 - El historial pertenece a la cuenta local. La pantalla permite consultar el resumen, filtrar registros y eliminar uno con confirmación.
 
 ### Perfil y foto
@@ -100,9 +100,9 @@ El backend necesita JDK 21. Desde una terminal en la raíz del proyecto, ejecuta
 .\gradlew.bat -p backend bootRun
 ```
 
-El servicio escucha en el puerto `8080`. La URL configurada en `RecursoApi.kt` es `http://10.0.2.2:8080/`, que permite al emulador Android acceder al computador anfitrión. Mantén el microservicio ejecutándose mientras pruebas el catálogo remoto.
+El servicio escucha en el puerto `8080`. La URL configurada en `ClientesRetrofit.kt` es `http://10.0.2.2:8080/`, que permite al emulador Android acceder al computador anfitrión. Mantén el microservicio ejecutándose mientras pruebas el catálogo remoto.
 
-En un teléfono físico, cambia `URL_MICROSERVICIO` en `app/src/main/java/cl/duoc/vitairosm/model/remote/RecursoApi.kt` por la dirección IP local del computador, conecta ambos dispositivos a la misma red y permite el tráfico del puerto 8080 en el firewall de desarrollo. En Android API 37 o posterior, la app solicita permiso de acceso a la red local antes de consultar el catálogo.
+En un teléfono físico, cambia `URL_MICROSERVICIO` en `app/src/main/java/cl/duoc/vitairosm/model/remote/RecursoApi.kt` por la dirección IP local del computador, conecta ambos dispositivos a la misma red y permite el tráfico del puerto 8080 en el firewall de desarrollo. En Android 17 (API 37), la app solicita permiso de acceso a la red local antes de consultar el catálogo.
 
 El backend usa H2 en modo archivo. La base se crea junto al proceso del backend como `backend/vitairos_recursos.mv.db`, se conserva entre ejecuciones y está excluida del control de versiones. El servicio es para demostración local: no incorpora autenticación ni debe publicarse directamente en internet. La variante `debug` permite HTTP sin cifrar para esta conexión local; un despliegue real debe usar HTTPS y configurar medidas de seguridad adecuadas.
 
@@ -138,21 +138,22 @@ Pruebas instrumentadas (requieren un emulador iniciado o un dispositivo conectad
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-Análisis de lint de la variante debug:
-
-```powershell
-.\gradlew.bat :app:lintDebug
-```
-
 Generar el APK de depuración:
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
 ```
 
-El archivo queda en `app/build/outputs/apk/debug/app-debug.apk` y se firma con la clave de depuración de Android. En la configuración actual, el tipo `release` también apunta a la firma `debug`; por eso todavía se debe configurar una clave de release propia antes de entregar un APK firmado con la firma digital del equipo.
+El archivo queda en `app/build/outputs/apk/debug/app-debug.apk` y se firma con la clave de depuración de Android. La versión release usa el keystore del equipo y carga sus datos desde `C:\Users\david\Documents\vitairos_key\release-signing.properties`, que queda fuera del repositorio. Para configurarlo localmente, crea ese archivo con:
 
-Para una entrega release, el equipo debe crear o elegir un keystore y configurar Gradle para leer su ruta y credenciales desde propiedades locales seguras, sin guardarlas en Git. Después se genera la variante `release` y se verifica el APK con `apksigner verify --verbose --print-certs`. No compartas ni subas el keystore o sus contraseñas a un repositorio público.
+```properties
+storeFile=../vitairos_key/key_vitairos
+storePassword=TU_CONTRASEÑA
+keyAlias=TU_ALIAS
+keyPassword=TU_CONTRASEÑA
+```
+
+La ruta `storeFile` se interpreta desde la carpeta raíz del proyecto. No incluyas este archivo ni las contraseñas en Git. El `versionCode` actual es `2` y el `versionName` es `1.1`, para que Android reconozca esta compilación como una actualización de la versión `1.0`. Genera la variante `release` y verifica el APK con `apksigner verify --verbose --print-certs` antes de distribuirlo. Conserva siempre el mismo keystore para que la actualización pueda instalarse sobre versiones anteriores.
 
 ## Datos y privacidad de la demostración
 
@@ -165,4 +166,4 @@ Para una entrega release, el equipo debe crear o elegir un keystore y configurar
 ## Planificación
 
 - Trello: [VITAIROS-M DSY1105](https://trello.com/invite/b/6adea38be83b0cc61cab2dff/ATTI88b650a4dac4d6aa61f1d3b5f4bac650F15ED530/vitairos-m-dsy1105)
-- Repositorio GitHub: [VITAIROS-M](https://github.com/Lukazez/VITAIROS-M.git)
+- Repositorio GitHub: - : [VITAIROS-M](https://github.com/Lukazez/VITAIROS-M.git)

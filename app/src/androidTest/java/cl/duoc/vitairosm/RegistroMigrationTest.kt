@@ -29,10 +29,17 @@ class RegistroMigrationTest {
             old.version = 3
         }
         fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5).build()
+            .addMigrations(
+                AppDatabase.MIGRATION_3_4,
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6,
+                AppDatabase.MIGRATION_6_7,
+                AppDatabase.MIGRATION_7_8
+            ).build()
         var db = open()
         try {
             assertEquals(7, UsuarioRepository(db.usuarioDao()).iniciarSesion("prueba@ejemplo.cl", "a")!!.id)
+            assertEquals("ADMINISTRADOR", db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!.rol)
             val hash = db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!.contrasena
             assertNotEquals("a", hash)
             val registros = db.registroDao().obtenerHistorial(7).first()
@@ -60,9 +67,17 @@ class RegistroMigrationTest {
             old.version = 2
         }
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5).build()
+            .addMigrations(
+                AppDatabase.MIGRATION_2_3,
+                AppDatabase.MIGRATION_3_4,
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6,
+                AppDatabase.MIGRATION_6_7,
+                AppDatabase.MIGRATION_7_8
+            ).build()
         try {
             assertNotNull(UsuarioRepository(db.usuarioDao()).iniciarSesion("prueba@ejemplo.cl", "a"))
+            assertEquals("ADMINISTRADOR", db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!.rol)
             assertNotEquals("a", db.usuarioDao().buscarPorCorreo("prueba@ejemplo.cl")!!.contrasena)
             assertNull(UsuarioRepository(db.usuarioDao()).iniciarSesion("prueba@ejemplo.cl", "incorrecta"))
             assertTrue(db.registroDao().obtenerHistorial(1).first().isEmpty())

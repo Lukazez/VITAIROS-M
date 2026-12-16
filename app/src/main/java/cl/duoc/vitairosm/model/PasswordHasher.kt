@@ -8,7 +8,7 @@ import javax.crypto.spec.PBEKeySpec
 
 /** PBKDF2 de la plataforma: sal aleatoria por cuenta y comparación constante. */
 object PasswordHasher {
-    private const val ITERATIONS = 600_000
+   private const val ITERATIONS = 600_000
     private fun derive(password: String, salt: ByteArray, iterations: Int): ByteArray {
         val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
         return try { SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded }

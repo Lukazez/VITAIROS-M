@@ -1,5 +1,7 @@
 .gradle/
 build/
-/data/
+/data/*.sqlite
+!/data/.gitkeep
+!/data/README.md
 *.mv.db
 *.trace.db

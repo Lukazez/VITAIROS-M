@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.vitairosm.R
 
 @Composable
-fun WelcomeScreen(onContinue: () -> Unit) {
+fun WelcomeScreen(onContinue: () -> Unit, onInvitado: () -> Unit = {}) {
     var acepto by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -87,7 +87,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                     color = Color(0xFF536477)
                 )
                 Text(
-                    text = "Usa unicamente datos ficticios. Las cuentas, registros y fotos se guardan en este dispositivo. La biblioteca consulta un catalogo remoto y una API externa de frases; no se envian tus datos personales.",
+                    text = "Usa unicamente datos ficticios. Las cuentas y los roles se guardan en el servicio local de la demostracion; los registros y fotos quedan en este dispositivo. La biblioteca consulta catalogos locales y una API externa de frases.",
                     color = Color(0xFF536477)
                 )
                 Text(
@@ -119,6 +119,15 @@ fun WelcomeScreen(onContinue: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF005B70))
         ) {
             Text("Continuar", fontWeight = FontWeight.Bold)
+        }
+
+        OutlinedButton(
+            onClick = onInvitado,
+            enabled = acepto,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text("Ver como invitado")
         }
     }
 }

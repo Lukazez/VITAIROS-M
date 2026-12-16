@@ -94,4 +94,29 @@ class ProfilePhotoViewModelTest {
             assertEquals("Captura cancelada. Tu foto no cambió.", model.mensaje)
         }
     }
+
+    @Test fun seleccionarDesdeGaleriaGuardaFotoYImagenInvalidaConservaLaAnterior() = runBlocking {
+        withContext(Dispatchers.Main) { model.seleccionarFoto(null) }
+        assertNull(withContext(Dispatchers.Main) { model.foto })
+
+        val seleccionada = File(root, "galeria.jpg")
+        val bitmap = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+        seleccionada.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        bitmap.recycle()
+
+        withContext(Dispatchers.Main) { model.seleccionarFoto(Uri.fromFile(seleccionada)) }
+        awaitReady()
+        val anterior = withContext(Dispatchers.Main) {
+            assertNotNull(model.foto)
+            assertEquals("Foto de perfil guardada.", model.mensaje)
+            model.foto
+        }
+
+        withContext(Dispatchers.Main) { model.seleccionarFoto(Uri.fromFile(File(root, "inexistente.jpg"))) }
+        awaitReady()
+        withContext(Dispatchers.Main) {
+            assertSame(anterior, model.foto)
+            assertTrue(model.mensaje!!.contains("Tu foto anterior se conserva"))
+        }
+    }
 }
