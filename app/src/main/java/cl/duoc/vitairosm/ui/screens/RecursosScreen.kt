@@ -331,6 +331,8 @@ fun RecursosScreen(
                         TextButton(onClick = { recursoLocalExpandido = if (abierto) null else recurso.titulo }) {
                             Text(if (abierto) "Cerrar pasos ↑" else "Ver pasos →", fontWeight = FontWeight.Bold)
                         }
+                        viewModel.errorRecursos?.let { Text(it, color = Color(0xFFB3261E), fontSize = 13.sp) }
+                        viewModel.mensaje?.let { Text(it, color = Color(0xFF167A63), fontSize = 13.sp) }
                     }
                 }
             }

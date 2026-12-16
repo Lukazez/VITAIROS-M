@@ -12,7 +12,7 @@ Las rutas Kotlin se encuentran dentro de `app/src/main/java/cl/duoc/vitairosm/`.
 | IE 2.1.2 · Formularios, validaciones visuales, feedback e íconos · 15 % | Errores por campo, íconos de nombre/correo/contraseña/nota, mostrar clave, indicadores de proceso y guardado | Registro vacío, correo inválido, clave de un carácter, nota de 201 caracteres y formulario válido. `AuthScreen`, `CheckInScreen`, `FormFeedback` |
 | IE 2.2.1 · Validación centralizada y estados · 10 % | `AuthValidation` y `CheckInValidation`; ViewModels validan, mantienen datos ante fallos y bloquean envíos duplicados | Pruebas de límites, fallo de guardado, reintento y doble envío; observar errores y botones durante el proceso |
 | IE 2.2.2 · Animaciones funcionales · 10 % | Transiciones fade, aparición de mensajes y ajuste animado del contenido; progreso durante operaciones | Navegar, alternar crear cuenta/iniciar sesión, provocar/corregir errores y guardar |
-| IE 2.3.1 · Modularidad y persistencia local · 15 % | UI/ViewModels/repositorios/DAO separados; Room v4; cuentas, registros y fotos privados por usuario | Cuentas A/B, reinicio, consulta/borrado aislados, migraciones 2→4 y 3→4, hash y cámara |
+| IE 2.3.1 · Modularidad y persistencia local · 15 % | UI/ViewModels/repositorios/DAO separados; Room v5; cuentas, registros y fotos privados por usuario | Cuentas A/B, reinicio, consulta/borrado aislados, migraciones 2→5 y 3→5, hash y cámara |
 | IE 2.3.2 · Colaboración y control de versiones · 20 % | Historia conservada con aportes de ambos integrantes y PR #1 integrado | Historial Git, commits de David y Lukazez, descripción de reparto en README y PR de cierre cuando se publique |
 | IE 2.4.1 · Dos recursos del dispositivo · 15 % | Cámara para foto de perfil y notificaciones optativas | Foto aceptada/cancelada y por cuenta; aviso inmediato con permiso, rechazo sin bloqueo, activar/desactivar tarea periódica |
 
@@ -20,13 +20,14 @@ Las rutas Kotlin se encuentran dentro de `app/src/main/java/cl/duoc/vitairosm/`.
 
 - ✅ Compilación de aplicación y APK de pruebas correcta.
 - ✅ Seis pruebas unitarias aprobadas: validación de cuentas, límites del formulario emocional, hash/verificación y prueba base.
-- ✅ Diecisiete pruebas instrumentadas aprobadas en emulador API 37: siete de fotos en repositorio, dos de su ViewModel, una de aislamiento de registros, dos de migraciones, tres de flujo de registro/autenticación/programación y dos de recordatorios.
-- ✅ Migraciones desde versiones 2 y 3 hasta versión 4: se conservan cuentas y registros, funciona la clave antigua corta, no se reasignan registros sin propietario y el hash no se vuelve a transformar al reabrir la base.
+- ✅ Dieciocho pruebas instrumentadas aprobadas en emulador API 37: siete de fotos en repositorio, dos de su ViewModel, una de aislamiento de registros, dos de migraciones, tres de flujo de registro/autenticación/programación, dos de recordatorios y la plantilla `useAppContext`.
+- ✅ Migraciones desde versiones 2 y 3 hasta versión 5: se conservan cuentas y registros, funciona la clave antigua corta, no se reasignan registros sin propietario y el hash no se vuelve a transformar al reabrir la base.
 - ✅ Un fallo de guardado conserva lo escrito; reintentar funciona; dos pulsaciones no insertan dos registros.
 - ✅ Recordatorio único al activarlo varias veces, cancelación al desactivar, ausencia de permiso sin excepción y notificación con permiso. Se inició esta comprobación con el permiso revocado en la app aislada.
 - ✅ Revisión visual: bienvenida, errores por campo, contraseña corta rechazada, registro e inicio de sesión, formulario con teclado y guardado en historial. Se comprobó también una pantalla de 360 × 640 dp.
 - ✅ Recorrido visual por biblioteca, chat y catálogo; regreso a Inicio, diálogo explícito de reserva simulada y botón de prueba de notificación.
-- ✅ Lint sin errores; quedan advertencias de recursos sin uso, dependencias/configuración heredadas y recomendaciones menores.
+- ✅ Lint sin errores (`:app:lintDebug`): 36 advertencias de recursos sin uso, dependencias/configuración heredadas y recomendaciones menores.
+- Verificación de esta revisión: `testDebugUnitTest` con 6 pruebas aprobadas; `connectedDebugAndroidTest` con 18 aprobadas en `Medium_Phone_API_37.0`. Para pasar la prueba de registro hubo que esperar hasta 43 s, porque PBKDF2 con 600.000 iteraciones es lento en el emulador; el límite de espera de esa prueba se subió a 60 s.
 
 Las pruebas Android se ejecutaron con `adb` y `AndroidJUnitRunner`, seleccionando las seis clases funcionales. No se usó Espresso para automatizar Compose en API 37; la revisión de interfaz se realizó con el árbol de accesibilidad de Android y capturas. Los comandos y la salida del runner están conservados en la copia de trabajo de verificación.
 
@@ -62,7 +63,7 @@ Los dos documentos locales de contexto del asistente no forman parte de la entre
 
 ## Límites conocidos
 
-- No hay servidor, sincronización entre equipos, recuperación de contraseña ni sesiones persistentes.
+- El microservicio Spring Boot (`backend/`) solo administra el catálogo de recursos en H2. No sincroniza cuentas, registros ni fotos, y no hay sincronización entre equipos, recuperación de contraseña ni sesiones persistentes.
 - Chat y reserva son simulaciones explícitas. El catálogo no realiza contacto profesional.
 - Los registros heredados sin propietario se conservan, pero no se muestran a ninguna cuenta.
 - Las contraseñas se almacenan como hash; la base completa no está cifrada.

@@ -38,7 +38,7 @@ class CompletionFlowTest {
             withContext(Dispatchers.Main) {
                 model.guardarRegistro { callbacks++ }
                 assertNotNull(model.errorAnimo)
-                model.actualizarAnimo("Bien"); model.actualizarNota("x".repeat(201))
+                model.actualizarAnimo("Bien"); model.actualizarNota("x".repeat(CheckInValidation.MAX_NOTE + 1))
                 model.guardarRegistro { callbacks++ }; assertNotNull(model.errorNota)
                 assertEquals(0, dao.calls)
                 model.actualizarNota("Mi nota"); dao.fail = true
